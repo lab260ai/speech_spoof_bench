@@ -58,10 +58,12 @@ def test_includes_upload_one_liner():
     assert ".eval_results/Org/ASVspoof2019_LA/result.yaml" in body
 
 
-def test_includes_shields_url_with_correct_encoding():
+def test_includes_live_dataset_badge():
     body = _build()
-    # Dataset underscores doubled, % encoded as %25, value baked in.
-    assert "https://img.shields.io/badge/EER%25%20on%20ASVspoof2019__LA-1.23%25-brightgreen" in body
+    host = "speechantispoofingbenchmarks-speechantispoofingarena.hf.space"
+    assert (f"https://img.shields.io/endpoint?url=https://{host}"
+            "/badge/aasist/dataset/ASVspoof2019_LA.json") in body
+    assert "img.shields.io/badge/EER" not in body  # no static, frozen value badge
 
 
 def test_badge_links_back_to_arena_with_slug():
@@ -85,19 +87,8 @@ def test_raises_when_primary_metric_absent_from_scores():
         )
 
 
-def test_uses_color_for_high_eer():
-    sub = {**_SUBMISSION, "scores": {"eer_percent": 20.0, "n_trials": 1, "n_skipped": 0}}
-    body = badge.build_paste_comment(
-        sub, arena_url=_ARENA_URL,
-        dataset_canonical_id="Org/ASVspoof2019_LA", primary_metric="eer_percent",
-        submission_path="submissions/x.yaml", merge_sha="abc1234",
-        gh_run_url="https://gh/run",
-    )
-    assert "-lightgrey)" in body
-
-
-def test_long_float_value_rounded_in_badge():
-    """A high-precision metric value is rounded to 2 decimals for display."""
+def test_long_float_value_rounded_in_alt_text():
+    """The badge alt text shows the rounded value; result.yaml keeps full precision."""
     sub = {**_SUBMISSION,
            "scores": {"eer_percent": 49.870836165873556, "n_trials": 1, "n_skipped": 0}}
     body = badge.build_paste_comment(
@@ -106,11 +97,18 @@ def test_long_float_value_rounded_in_badge():
         submission_path="submissions/x.yaml", merge_sha="abc1234",
         gh_run_url="https://gh/run",
     )
-    # badge shows the rounded 49.87, not the raw float
-    assert "49.87%25" in body
-    assert "49.870836%25" not in body
-    # but result.yaml keeps full precision
+    assert "[![EER% 49.87 on ASVspoof2019_LA]" in body
     assert "49.870836165873556" in body
+
+
+def test_hyphenated_dataset_in_live_badge_path():
+    body = badge.build_paste_comment(
+        _SUBMISSION, arena_url=_ARENA_URL,
+        dataset_canonical_id="Org/CD-ADD", primary_metric="eer_percent",
+        submission_path="submissions/x.yaml", merge_sha="abc1234",
+        gh_run_url="https://gh/run",
+    )
+    assert "/badge/aasist/dataset/CD-ADD.json" in body
 
 
 @pytest.mark.parametrize("value,expected", [
@@ -131,7 +129,7 @@ def test_comment_includes_tier_and_rank_endpoint_badges():
     host = "speechantispoofingbenchmarks-speechantispoofingarena.hf.space"
     assert f"https://img.shields.io/endpoint?url=https://{host}/badge/aasist/tier.json" in body
     assert f"https://img.shields.io/endpoint?url=https://{host}/badge/aasist/rank.json" in body
-    assert body.count("?system=aasist)") >= 3  # eer + tier + rank click targets
+    assert body.count("?system=aasist)") >= 3  # dataset + tier + rank click targets
 
 
 def test_endpoint_badge_md_builder():
