@@ -121,4 +121,4 @@ def test_post_merge_comment_includes_tier_and_rank_badges(monkeypatch, tmp_path)
     host = "speechantispoofingbenchmarks-speechantispoofingarena.hf.space"
     assert f"https://img.shields.io/endpoint?url=https://{host}/badge/aasist/tier.json" in body
     assert f"https://img.shields.io/endpoint?url=https://{host}/badge/aasist/rank.json" in body
-    assert "img.shields.io/badge/EER" in body  # original static EER badge too
+    assert f"https://img.shields.io/endpoint?url=https://{host}/badge/aasist/dataset/" in body  # live per-dataset badge

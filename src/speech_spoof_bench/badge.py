@@ -93,8 +93,9 @@ def _fmt_value(value: float) -> str:
 
 
 def _endpoint_badge_md(label: str, slug: str, kind: str) -> str:
-    """Markdown for a dynamic shields-endpoint badge (kind = 'tier' | 'rank')
-    served by the arena, linking to the system's arena page."""
+    """Markdown for a dynamic shields-endpoint badge served by the arena, linking
+    to the system's arena page. kind = 'tier' | 'rank' | 'dataset/<Dataset>'
+    (live score + per-dataset place, e.g. 'dataset/ASVspoof2019_LA')."""
     endpoint = f"https://{ARENA_HOST}/badge/{slug}/{kind}.json"
     img = f"https://img.shields.io/endpoint?url={endpoint}"
     return f"[![{label}]({img})]({ARENA_URL}?system={slug})"
@@ -147,11 +148,10 @@ def build_paste_comment(
     result_yaml = build_result_yaml(submission, arena_url=arena_url)
     metric_label = _metric_display_for(primary_metric)
     value_str = _fmt_value(value)
-    shields_url = _shields_url(metric_label, dataset_name, value_str, color)
-    badge_md = (
-        f"[![{metric_label} {value_str} on {dataset_name}]"
-        f"({shields_url})]"
-        f"({arena_url}?system={slug})"
+    # Live per-dataset badge: the arena serves the current score and this
+    # system's place on the dataset (n/a* when trained on overlapping data).
+    badge_md = _endpoint_badge_md(
+        f"{metric_label} {value_str} on {dataset_name}", slug, f"dataset/{dataset_name}"
     )
 
     paper_note = ""
